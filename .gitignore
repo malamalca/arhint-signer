@@ -44,4 +44,8 @@ $RECYCLE.BIN/
 *.pdb
 *.ilk
 *.idb
-*.iobj*.obj
+*.iobj
+*.obj
+
+# Built installer
+installer/*.exe

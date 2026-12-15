@@ -80,12 +80,28 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // No console created at startup - prevents flicker and taskbar icon
     // Console will be allocated only when user requests it via tray menu
     
-    // Parse port from command line (default: 8082)
+    // Parse command line: [port] [--autostart] in any order (default port: 8082)
+    // --autostart is set by the "Start with Windows" Run entry; then no popups are shown at sign-in
     int port = 8082;
-    if (lpCmdLine && strlen(lpCmdLine) > 0) {
-        port = atoi(lpCmdLine);
-        if (port <= 0 || port > 65535) {
-            port = 8082;
+    bool startedAtSignIn = false;
+    if (lpCmdLine) {
+        std::string args(lpCmdLine);
+        size_t pos = 0;
+        while (pos < args.size()) {
+            size_t start = args.find_first_not_of(" \t", pos);
+            if (start == std::string::npos) break;
+            size_t end = args.find_first_of(" \t", start);
+            std::string token = args.substr(start, end == std::string::npos ? std::string::npos : end - start);
+            pos = (end == std::string::npos) ? args.size() : end;
+
+            if (_stricmp(token.c_str(), AutoStart::AUTOSTART_FLAG) == 0) {
+                startedAtSignIn = true;
+            } else {
+                int value = atoi(token.c_str());
+                if (value > 0 && value <= 65535) {
+                    port = value;
+                }
+            }
         }
     }
 
@@ -93,6 +109,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     Server::HttpServer server(port);
     
     if (!server.initialize()) {
+        // At sign-in the port is usually taken by an instance that is already running: exit quietly
+        if (startedAtSignIn) {
+            return 1;
+        }
         // Show error in message box since no console exists
         std::wstring errorMsg = L"Failed to initialize HTTP server on port " + std::to_wstring(port) + 
                                L"\n\nThe port may be used by another ArhintSigner instance or another program. "
@@ -110,8 +130,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         g_running = false;
     }, true)) {  // Pass true to indicate console is hidden
         MessageBoxW(NULL, L"Failed to create system tray icon", L"ArhintSigner Warning", MB_ICONWARNING | MB_OK);
-    } else {
-        // Show balloon notification
+    } else if (!startedAtSignIn) {
+        // Show balloon notification (not at sign-in, to keep the start quiet)
         trayIcon.showBalloon(L"ArhintSigner Web Service", 
                             L"Service is running on port " + std::to_wstring(port) + L"\nDouble-click tray icon to show console", 
                             NIIF_INFO);

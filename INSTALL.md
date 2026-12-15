@@ -37,14 +37,15 @@ service did not answer on `localhost` in our CI. If the service starts but does 
 
 Open the service as `http://localhost:8082/` (not `127.0.0.1`).
 
-### Auto-start Configuration (Optional)
+### Start with Windows (Optional)
 
-During installation, you can choose to have the service start automatically when Windows boots:
+The service can start automatically when you sign in to Windows:
 
-- Check the box "Auto-start on Windows Startup" during installation
-- The service will launch in the system tray on every Windows startup
-- You can disable this later by removing the registry entry from:
-  `HKLM\Software\Microsoft\Windows\CurrentVersion\Run\ArhintSignerWS`
+- During installation, the "Start with Windows" component is checked by default; uncheck it if you do not want this
+- Afterwards, turn it on or off at any time with **Start with Windows** in the tray icon's right-click menu (a check mark shows the current state)
+- The setting is stored per user in
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\ArhintSignerWS`
+- Older installers wrote this entry to `HKLM`; the new installer and the uninstaller remove it
 
 ## Using the Service
 
@@ -53,7 +54,7 @@ During installation, you can choose to have the service start automatically when
 - **From Start Menu**: ArhintSigner Web Service → Start Web Service
 - **From Desktop**: Double-click "ArhintSigner Web Service" shortcut
 - **Manually**: Run `arhint-signer.exe` from installation folder (or `release\arhint-signer.exe` if building from source)
-- **Auto-start**: If enabled during installation, starts automatically with Windows
+- **Auto-start**: If "Start with Windows" is checked (installer or tray menu), starts automatically when you sign in
 
 The service will run on: `http://localhost:8082`
 

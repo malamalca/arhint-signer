@@ -5,6 +5,8 @@
 #include <string>
 #include <functional>
 
+#include "autostart.h"
+
 namespace ArhintSigner {
 namespace SystemTray {
 
@@ -13,6 +15,7 @@ constexpr UINT ID_TRAY_ICON = 1;
 constexpr UINT ID_TRAY_EXIT = 2001;
 constexpr UINT ID_TRAY_SHOW = 2002;
 constexpr UINT ID_TRAY_HIDE = 2003;
+constexpr UINT ID_TRAY_AUTOSTART = 2004;
 
 // Application icon resource ID (must match app-resource.rc)
 #define IDI_APPLICATION_ICON 101
@@ -61,6 +64,9 @@ private:
                     case ID_TRAY_HIDE:
                         hideConsole();
                         return 0;
+                    case ID_TRAY_AUTOSTART:
+                        toggleAutoStart();
+                        return 0;
                 }
                 break;
 
@@ -78,6 +84,9 @@ private:
         
         // Required for proper menu dismissal
         SetForegroundWindow(hWnd);
+
+        // Registry may have changed outside the app (installer, another instance)
+        updateMenu();
         
         TrackPopupMenu(hMenu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, hWnd, NULL);
         
@@ -93,6 +102,16 @@ private:
             EnableMenuItem(hMenu, ID_TRAY_SHOW, MF_BYCOMMAND | MF_ENABLED);
             EnableMenuItem(hMenu, ID_TRAY_HIDE, MF_BYCOMMAND | MF_GRAYED);
         }
+        CheckMenuItem(hMenu, ID_TRAY_AUTOSTART,
+                      MF_BYCOMMAND | (AutoStart::isEnabled() ? MF_CHECKED : MF_UNCHECKED));
+    }
+
+    void toggleAutoStart() {
+        std::wstring error;
+        if (!AutoStart::setEnabled(!AutoStart::isEnabled(), error)) {
+            MessageBoxW(hWnd, error.c_str(), L"ArhintSigner", MB_ICONWARNING | MB_OK);
+        }
+        updateMenu();
     }
 
     void toggleConsole() {
@@ -207,6 +226,8 @@ public:
         hMenu = CreatePopupMenu();
         AppendMenuW(hMenu, MF_STRING, ID_TRAY_SHOW, L"Show Console");
         AppendMenuW(hMenu, MF_STRING, ID_TRAY_HIDE, L"Hide Console");
+        AppendMenuW(hMenu, MF_SEPARATOR, 0, NULL);
+        AppendMenuW(hMenu, MF_STRING, ID_TRAY_AUTOSTART, L"Start with Windows");
         AppendMenuW(hMenu, MF_SEPARATOR, 0, NULL);
         AppendMenuW(hMenu, MF_STRING, ID_TRAY_EXIT, L"Exit");
         

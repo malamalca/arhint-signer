@@ -20,6 +20,7 @@ arhint-signer/
 │       ├── json_utils.h                (JSON serialization)
 │       ├── crypto_utils.h              (Cryptography utilities)
 │       ├── string_utils.h              (String manipulation)
+│       ├── autostart.h                 (Start with Windows setting)
 │       └── system_tray.h               (System tray icon management)
 ├── resources/
 │   ├── app-resource.rc
@@ -127,12 +128,20 @@ Uses Windows CryptoAPI for encoding/decoding.
 - `fileTimeToShortDate()` - Convert FILETIME to short format
 - `trim()` - Remove whitespace from strings
 
+### **src/include/autostart.h** (Start with Windows)
+**Namespace:** `ArhintSigner::AutoStart`
+
+- `isEnabled()` - True when a `Run` entry `ArhintSignerWS` exists in HKCU (or a legacy one in HKLM)
+- `setEnabled(bool, error)` - Writes/removes the per-user `HKCU\...\Run` entry with the quoted executable path
+- The installer's "Start with Windows" component writes the same entry
+
 ### 9. **src/include/system_tray.h** (System Tray Management)
 **Namespace:** `ArhintSigner::SystemTray`
 
 **Class:** `TrayIcon`
 - System tray icon with context menu
 - Show/hide console window
+- "Start with Windows" toggle (uses `autostart.h`)
 - Exit application from tray
 - Balloon notifications
 - Message processing loop
@@ -145,7 +154,7 @@ Uses Windows CryptoAPI for encoding/decoding.
 - `cleanup()` - Remove tray icon
 
 **Features:**
-- Right-click context menu with Show/Hide/Exit options
+- Right-click context menu with Show/Hide, Start with Windows and Exit options
 - Double-click to toggle console visibility
 - Integrates with main message loop
 - Graceful shutdown on exit
